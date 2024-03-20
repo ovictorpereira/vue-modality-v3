@@ -8,55 +8,46 @@ NPM
 ```bash
 $ npm install vue-modality-v3
 ``` 
+
+
 Register the component globally...
 ```js
 import { createApp } from 'vue'
 import App from './App.vue'
 
-import VueModalityV3 from 'vue-modality-v3'
+import { VueModalityV3 } from 'vue-modality-v3';
+import 'vue-modality-v3/dist/style.css'
+// don't forget to load the css file
 
 createApp(App)
-.component('VueModality', VueModalityV3)
+.component('VueModalityV3', VueModalityV3)
 .mount('#app')
+``` 
 
-```
-
-... or register it locally
+... or import it locally
 ```js
-import VueModalityV3 from 'vue-modality-v3'
-export default {
-  components: {
-    VueModality: VueModalityV3
-  }
-};
-```
+<script setup>
+    import { VueModalityV3 } from 'vue-modality-v3';
+    import 'vue-modality-v3/dist/style.css'
+</script>
+``` 
 
 ## Usage
 ```html
-<vue-modality ref="myRef" title="My Title" centered>
+<button @click="openMyModal()">Open</button>
+
+<vue-modality-v3 ref="myRef" title="My Title" centered>
   body content
-</vue-modality>
-```
-```js
-// OPTIONS API
-// Inside a method
-// give your modal a ref and open it by calling :
-this.$refs.myRef.open()
-
-// or close it by calling:
-this.$refs.myRef.hide()
+</vue-modality-v3>
 ```
 
 ```js
-// COMPOSITION API
-setup () {
-	const myRef = ref(null)
-	const openMyModal = () => { myRef.value.open() }
-	return {
-		myRef,
-		openMyModal
-	}
-}
+<script setup>
+  import { ref } from 'vue';
+
+  const myRef = ref(null)
+  const openMyModal = () => { myRef.value.open() }
+</script>
 ```
 
 

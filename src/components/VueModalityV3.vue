@@ -1,36 +1,21 @@
 <template>
   <transition name="modal-fade">
-    <div
-      v-if="opened"
-      class="vue-modality"
-      :class="{ 'vm-centered': centered, 'vm-overlay': overlay }"
-      @click.self="backdrop"
-      @keyup.esc="esc"
-    >
-      <div
-        class="vue-modality-dialog"
-        :style="`width: ${width}`"
-        :class="{ margintop: !centered }"
-      >
-        <header v-if="!hideHeader">
+    <div v-if="data.opened" class="vue-modality" :class="{ 'vm-centered': centered, 'vm-overlay': overlay }"
+      @click.self="backdrop" @keyup.esc="esc">
+      <div class="vue-modality-dialog" :style="`width: ${width}`" :class="{ margintop: !centered }">
+        <header v-if="!props.hideHeader">
           <span class="vm-close-btn" @click="hide"></span>
-          <div
-            class="vm-header"
-            :class="{ 'vm-header-border': title.length > 0 }"
-          >
-            <span :class="titleClass">{{ title }}</span>
+          <div class="vm-header" :class="{ 'vm-header-border': title.length > 0 }">
+            <span :class="props.titleClass">{{ title }}</span>
           </div>
         </header>
 
-        <main
-          class="vm-body"
-          :class="{ 'vm-text-center': error || success || textCenter }"
-        >
-          <div class="vm-icon vm-error-icon" v-if="error">
+        <main class="vm-body" :class="{ 'vm-text-center': props.error || props.success || props.textCenter }">
+          <div class="vm-icon vm-error-icon" v-if="props.error">
             <div class="vm-inner-error-icon"></div>
           </div>
 
-          <div class="vm-icon vm-success-icon" v-if="success">
+          <div class="vm-icon vm-success-icon" v-if="props.success">
             <span class="vm-inner-success-icon">
               <div class="vm-success-stem"></div>
               <div class="vm-success-kick"></div>
@@ -40,26 +25,16 @@
           <slot></slot>
         </main>
 
-        <footer v-if="!hideFooter" class="vm-footer">
-          <button
-            v-if="!hideCancel"
-            class="vm-btn vm-cancel-btn"
-            :class="cancelClass"
-            @click.stop="cancel"
-            :disabled="cancelDisabled || okLoading"
-          >
-            {{ cancelTitle }}
+        <footer v-if="!props.hideFooter" class="vm-footer">
+          <button v-if="!props.hideCancel" class="vm-btn vm-cancel-btn" :class="props.cancelClass" @click.stop="cancel"
+            :disabled="props.cancelDisabled || props.okLoading">
+            {{ props.cancelTitle }}
           </button>
 
-          <button
-            v-if="!hideOk"
-            class="vm-btn vm-ok-btn"
-            :class="[okClass, btnLoading]"
-            @click.stop="ok"
-            :disabled="okDisabled"
-          >
-            <span v-if="!okLoading">{{ okTitle }}</span>
-            <div v-if="okLoading" class="vm-loader"></div>
+          <button v-if="!props.hideOk" class="vm-btn vm-ok-btn" :class="[props.okClass, data.btnLoading]"
+            @click.stop="ok" :disabled="props.okDisabled">
+            <span v-if="!props.okLoading">{{ props.okTitle }}</span>
+            <div v-if="props.okLoading" class="vm-loader"></div>
           </button>
         </footer>
       </div>
@@ -67,149 +42,105 @@
   </transition>
 </template>
 
-<script>
-import { reactive, toRefs, computed, onMounted, onBeforeUnmount } from "vue";
-export default {
-  props: {
-    width: {
-      type: String,
-      default: "400px",
-    },
-    centered: {
-      type: Boolean,
-      default: false,
-    },
-    overlay: {
-      type: Boolean,
-      default: true,
-    },
-    "text-center": {
-      type: Boolean,
-      default: false,
-    },
-    title: {
-      type: String,
-      default: "Modal",
-    },
-    "title-class": {
-      type: String,
-      default: "",
-    },
-    "hide-header": {
-      type: Boolean,
-      default: false,
-    },
-    "hide-footer": {
-      type: Boolean,
-      default: false,
-    },
-    "ok-title": {
-      type: String,
-      default: "Ok",
-    },
-    "ok-disabled": {
-      type: Boolean,
-      default: false,
-    },
-    "ok-class": {
-      type: String,
-      default: "",
-    },
-    "hide-ok": {
-      type: Boolean,
-      default: false,
-    },
-    "ok-loading": {
-      type: Boolean,
-      default: false,
-    },
-    "cancel-title": {
-      type: String,
-      default: "Cancel",
-    },
-    "cancel-disabled": {
-      type: Boolean,
-      default: false,
-    },
-    "cancel-class": {
-      type: String,
-      default: "",
-    },
-    "hide-cancel": {
-      type: Boolean,
-      default: false,
-    },
-    "no-close-on-backdrop": {
-      type: Boolean,
-      default: false,
-    },
-    "no-close-on-esc": {
-      type: Boolean,
-      default: false,
-    },
-    error: {
-      type: Boolean,
-      default: false,
-    },
-    success: {
-      type: Boolean,
-      default: false,
-    },
-  },
-  setup(props, { emit }) {
-    const data = reactive({
-      opened: false,
-      btnLoading: computed(() => {
-        return props.okLoading ? "vm-btn-loading" : "";
-      }),
-    });
+<script setup lang="ts">
+import { reactive,  computed, onMounted, onBeforeUnmount, defineExpose } from "vue";
 
-    onMounted(() => {
-      window.addEventListener("keyup", (e) => esc(e));
-    });
+interface Props {
+  width: string;
+  centered: boolean;
+  overlay: boolean;
+  textCenter: boolean;
+  title: string;
+  titleClass: string;
+  hideHeader: boolean;
+  hideFooter: boolean;
+  okTitle: string;
+  okDisabled: boolean;
+  okClass: string;
+  hideOk: boolean;
+  okLoading: boolean;
+  cancelTitle: string;
+  cancelDisabled: boolean;
+  cancelClass: string;
+  hideCancel: boolean;
+  noCloseOnBackdrop: boolean;
+  noCloseOnEsc: boolean;
+  error: boolean;
+  success: boolean;
+}
 
-    onBeforeUnmount(() => {
-      window.removeEventListener("keyup", (e) => esc(e));
-    });
+const props = withDefaults(defineProps<Props>(), {
+  width: "400px",
+  centered: false,
+  overlay: true,
+  textCenter: false,
+  title: "Modal",
+  titleClass: "",
+  hideHeader: false,
+  hideFooter: false,
+  okTitle: "Ok",
+  okDisabled: false,
+  okClass: "",
+  hideOk: false,
+  okLoading: false,
+  cancelTitle: "Cancel",
+  cancelDisabled: false,
+  cancelClass: "",
+  hideCancel: false,
+  noCloseOnBackdrop: false,
+  noCloseOnEsc: false,
+  error: false,
+  success: false,
+});
 
-    const open = () => {
-      emit("open");
-      data.opened = true;
-    };
+const emit = defineEmits(['open', 'hide', 'ok', 'cancel'])
 
-    const hide = () => {
-      emit("hide");
-      data.opened = false;
-    };
+const data = reactive({
+  opened: false,
+  btnLoading: computed(() => {
+    return props.okLoading ? "vm-btn-loading" : "";
+  }),
+});
 
-    const backdrop = () => {
-      if (!props.noCloseOnBackdrop) hide();
-    };
+onMounted(() => {
+  window.addEventListener("keyup", (e) => esc(e));
+});
 
-    const esc = (e) => {
-      if (!props.noCloseOnEsc && e.which === 27) hide();
-    };
+onBeforeUnmount(() => {
+  window.removeEventListener("keyup", (e) => esc(e));
+});
 
-    const ok = (e) => {
-      if (props.okLoading) return;
-      else emit("ok", e);
-    };
-
-    const cancel = (e) => {
-      emit("cancel", e);
-    };
-
-    return {
-      ...toRefs(data),
-      open,
-      hide,
-      backdrop,
-      esc,
-      ok,
-      cancel,
-    };
-  },
+const open = () => {
+  emit("open");
+  data.opened = true;
 };
+
+const hide = () => {
+  emit("hide");
+  data.opened = false;
+};
+
+const backdrop = () => {
+  if (!props.noCloseOnBackdrop) hide();
+};
+
+const esc = (e: any) => {
+  if (!props.noCloseOnEsc && e.which === 27) hide();
+};
+
+const ok = (e: any) => {
+  if (props.okLoading) return;
+  else emit("ok", e);
+};
+
+const cancel = (e: any) => {
+  emit("cancel", e);
+};
+
+defineExpose({
+  open,
+  hide,
+})
 </script>
 
 <style>
@@ -423,15 +354,19 @@ export default {
   0% {
     bottom: 24px;
   }
+
   40% {
     bottom: 36px;
   }
+
   60% {
     bottom: 24px;
   }
+
   80% {
     bottom: 30px;
   }
+
   100% {
     bottom: 24px;
   }
@@ -466,10 +401,12 @@ export default {
     height: 0px;
     top: 32px;
   }
+
   49% {
     height: 0px;
     top: 32px;
   }
+
   100% {
     height: 32px;
     top: 7px;
@@ -492,9 +429,11 @@ export default {
   0% {
     width: 3px;
   }
+
   48% {
     width: 18px;
   }
+
   100% {
     width: 18px;
   }
@@ -515,6 +454,7 @@ export default {
   0% {
     transform: rotate(0deg);
   }
+
   100% {
     transform: rotate(360deg);
   }

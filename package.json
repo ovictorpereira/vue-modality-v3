@@ -1,10 +1,19 @@
 {
   "name": "vue-modality-v3",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "description": "A really nice Vue.js modal component - Compatible with Vue.js 3",
+  "author": "Victor Pereira",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ovictorpereira/vue-modality-v3.git"
+  },
+  "homepage": "https://github.com/ovictorpereira/vue-modality-v3",
   "keywords": [
-    "vuemodality",
-    "vuemodalityv3",
+    "vue-modality",
+    "vue-modality-v3",
     "modal",
     "vue",
     "vue3",
@@ -13,52 +22,40 @@
     "library",
     "dialog"
   ],
-  "author": "Victor Pereira",
-  "license": "MIT",
-  "homepage": "https://github.com/ovictorpereira/vue-modality-v3",
-  "main": "dist/vue-modality-v3.ssr.js",
-  "browser": "dist/vue-modality-v3.esm.js",
-  "module": "dist/vue-modality-v3.esm.js",
-  "unpkg": "dist/vue-modality-v3.min.js",
   "files": [
-    "dist/*",
-    "src/**/*.vue"
+    "dist",
+    "src/components/"
   ],
-  "sideEffects": false,
-  "scripts": {
-    "serve": "vue-cli-service serve dev/serve.js",
-    "prebuild": "rimraf ./dist",
-    "build": "cross-env NODE_ENV=production rollup --config build/rollup.config.js",
-    "build:ssr": "cross-env NODE_ENV=production rollup --config build/rollup.config.js --format cjs",
-    "build:es": "cross-env NODE_ENV=production rollup --config build/rollup.config.js --format es",
-    "build:unpkg": "cross-env NODE_ENV=production rollup --config build/rollup.config.js --format iife"
+  "main": "./dist/vue-modality-v3.umd.cjs",
+  "module": "./dist/vue-modality-v3.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/vue-modality-v3.js",
+      "require": "./dist/vue-modality-v3.umd.cjs"
+    },
+    "./dist/style.css": {
+      "import": "./dist/style.css",
+      "require": "./dist/style.css"
+    }
   },
-  "dependencies": {},
-  "devDependencies": {
-    "@babel/core": "^7.14.6",
-    "@babel/preset-env": "^7.14.7",
-    "@rollup/plugin-alias": "^3.1.2",
-    "@rollup/plugin-babel": "^5.3.0",
-    "@rollup/plugin-commonjs": "^14.0.0",
-    "@rollup/plugin-node-resolve": "^9.0.0",
-    "@rollup/plugin-replace": "^2.4.2",
-    "@vue/cli-plugin-babel": "^4.5.13",
-    "@vue/cli-service": "^4.5.13",
-    "@vue/compiler-sfc": "^3.0.11",
-    "cross-env": "^7.0.3",
-    "minimist": "^1.2.5",
-    "postcss": "^8.2.10",
-    "rimraf": "^3.0.2",
-    "rollup": "^2.52.8",
-    "rollup-plugin-postcss": "^4.0.0",
-    "rollup-plugin-terser": "^7.0.2",
-    "rollup-plugin-vue": "^6.0.0",
-    "vue": "^3.0.5"
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.2.47"
   },
   "peerDependencies": {
-    "vue": "^3.0.5"
+    "vue": "^3.0.0"
   },
-  "engines": {
-    "node": ">=12"
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^4.1.0",
+    "path": "^0.12.7",
+    "typescript": "^5.0.2",
+    "vite": "^4.3.9",
+    "vite-plugin-dts": "^2.3.0",
+    "vue-tsc": "^1.4.2"
   }
 }

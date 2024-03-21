@@ -27,8 +27,8 @@ createApp(App)
 ... or import it locally
 ```js
 <script setup>
-    import VueModalityV3 from 'vue-modality-v3';
-    import 'vue-modality-v3/dist/style.css'
+import VueModalityV3 from 'vue-modality-v3';
+import 'vue-modality-v3/dist/style.css'
 </script>
 ``` 
 
@@ -43,10 +43,10 @@ createApp(App)
 
 ```js
 <script setup>
-  import { ref } from 'vue';
+import { ref } from 'vue';
 
-  const myRef = ref(null)
-  const openMyModal = () => { myRef.value.open() }
+const myRef = ref(null)
+const openMyModal = () => { myRef.value.open() }
 </script>
 ```
 

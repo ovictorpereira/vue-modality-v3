@@ -15,7 +15,7 @@ Register the component globally...
 import { createApp } from 'vue'
 import App from './App.vue'
 
-import { VueModalityV3 } from 'vue-modality-v3';
+import VueModalityV3 from 'vue-modality-v3';
 import 'vue-modality-v3/dist/style.css'
 // don't forget to load the css file
 
@@ -27,7 +27,7 @@ createApp(App)
 ... or import it locally
 ```js
 <script setup>
-    import { VueModalityV3 } from 'vue-modality-v3';
+    import VueModalityV3 from 'vue-modality-v3';
     import 'vue-modality-v3/dist/style.css'
 </script>
 ``` 

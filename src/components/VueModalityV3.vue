@@ -43,30 +43,30 @@
 </template>
 
 <script setup lang="ts">
-import { reactive,  computed, onMounted, onBeforeUnmount, defineExpose } from "vue";
+import { reactive, computed, onMounted, onBeforeUnmount, defineExpose } from "vue";
 
 interface Props {
-  width: string;
-  centered: boolean;
-  overlay: boolean;
-  textCenter: boolean;
-  title: string;
-  titleClass: string;
-  hideHeader: boolean;
-  hideFooter: boolean;
-  okTitle: string;
-  okDisabled: boolean;
-  okClass: string;
-  hideOk: boolean;
-  okLoading: boolean;
-  cancelTitle: string;
-  cancelDisabled: boolean;
-  cancelClass: string;
-  hideCancel: boolean;
-  noCloseOnBackdrop: boolean;
-  noCloseOnEsc: boolean;
-  error: boolean;
-  success: boolean;
+  width?: string;
+  centered?: boolean;
+  overlay?: boolean;
+  textCenter?: boolean;
+  title?: string;
+  titleClass?: string;
+  hideHeader?: boolean;
+  hideFooter?: boolean;
+  okTitle?: string;
+  okDisabled?: boolean;
+  okClass?: string;
+  hideOk?: boolean;
+  okLoading?: boolean;
+  cancelTitle?: string;
+  cancelDisabled?: boolean;
+  cancelClass?: string;
+  hideCancel?: boolean;
+  noCloseOnBackdrop?: boolean;
+  noCloseOnEsc?: boolean;
+  error?: boolean;
+  success?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {

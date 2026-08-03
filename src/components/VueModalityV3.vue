@@ -1,16 +1,33 @@
 <template>
   <transition name="modal-fade">
-    <div v-if="data.opened" class="vue-modality" :class="{ 'vm-centered': centered, 'vm-overlay': overlay }"
-      @click.self="backdrop" @keyup.esc="esc">
-      <div class="vue-modality-dialog" :style="`width: ${width}`" :class="{ margintop: !centered }">
+    <div
+      v-if="data.opened"
+      class="vue-modality"
+      :class="{ 'vm-centered': centered, 'vm-overlay': overlay }"
+      @click.self="backdrop"
+      @keyup.esc="esc"
+    >
+      <div
+        class="vue-modality-dialog"
+        :style="`width: ${width}`"
+        :class="{ margintop: !centered }"
+      >
         <header v-if="!props.hideHeader">
           <span class="vm-close-btn" @click="hide"></span>
-          <div class="vm-header" :class="{ 'vm-header-border': title.length > 0 }">
+          <div
+            class="vm-header"
+            :class="{ 'vm-header-border': title.length > 0 }"
+          >
             <span :class="props.titleClass">{{ title }}</span>
           </div>
         </header>
 
-        <main class="vm-body" :class="{ 'vm-text-center': props.error || props.success || props.textCenter }">
+        <main
+          class="vm-body"
+          :class="{
+            'vm-text-center': props.error || props.success || props.textCenter,
+          }"
+        >
           <div class="vm-icon vm-error-icon" v-if="props.error">
             <div class="vm-inner-error-icon"></div>
           </div>
@@ -26,13 +43,23 @@
         </main>
 
         <footer v-if="!props.hideFooter" class="vm-footer">
-          <button v-if="!props.hideCancel" class="vm-btn vm-cancel-btn" :class="props.cancelClass" @click.stop="cancel"
-            :disabled="props.cancelDisabled || props.okLoading">
+          <button
+            v-if="!props.hideCancel"
+            class="vm-btn vm-cancel-btn"
+            :class="props.cancelClass"
+            @click.stop="cancel"
+            :disabled="props.cancelDisabled || props.okLoading"
+          >
             {{ props.cancelTitle }}
           </button>
 
-          <button v-if="!props.hideOk" class="vm-btn vm-ok-btn" :class="[props.okClass, data.btnLoading]"
-            @click.stop="ok" :disabled="props.okDisabled">
+          <button
+            v-if="!props.hideOk"
+            class="vm-btn vm-ok-btn"
+            :class="[props.okClass, data.btnLoading]"
+            @click.stop="ok"
+            :disabled="props.okDisabled"
+          >
             <span v-if="!props.okLoading">{{ props.okTitle }}</span>
             <div v-if="props.okLoading" class="vm-loader"></div>
           </button>
@@ -43,7 +70,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, computed, onMounted, onBeforeUnmount, defineExpose } from "vue";
+import { reactive, computed, onMounted, onBeforeUnmount } from "vue";
 
 interface Props {
   width?: string;
@@ -93,7 +120,7 @@ const props = withDefaults(defineProps<Props>(), {
   success: false,
 });
 
-const emit = defineEmits(['open', 'hide', 'ok', 'cancel'])
+const emit = defineEmits(["open", "hide", "ok", "cancel"]);
 
 const data = reactive({
   opened: false,
@@ -140,15 +167,35 @@ const cancel = (e: any) => {
 defineExpose({
   open,
   hide,
-})
+});
 </script>
 
 <style>
 @import url("https://fonts.googleapis.com/css?family=Open+Sans&display=swap");
 
+:root {
+  --vm-bg: #ffffff;
+  --vm-text: #555;
+  --vm-border: #e9e9e9;
+  --vm-overlay: rgba(0, 0, 0, 0.3);
+
+  --vm-ok: #2a6ec3;
+  --vm-cancel: #6b7280;
+}
+
+.dark {
+  --vm-bg: #1f2937;
+  --vm-text: #e5e7eb;
+  --vm-border: #374151;
+  --vm-overlay: rgba(0, 0, 0, 0.7);
+
+  --vm-ok: #2563eb;
+  --vm-cancel: #4b5563;
+}
+
 .vue-modality {
   font-family: "Open Sans", sans-serif;
-  color: #555;
+  color: var(--vm-text);
   font-size: 14px;
   overflow: hidden;
   line-height: 1.42857143;
@@ -175,7 +222,7 @@ defineExpose({
   min-height: 100px;
   max-height: 100vh;
   overflow: auto;
-  background: white;
+  background: var(--vm-bg);
   border-radius: 3px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   padding: 12px 15px;
@@ -244,7 +291,7 @@ defineExpose({
 }
 
 .vm-header-border {
-  border-bottom: 1px solid #e9e9e9;
+  border-bottom: 1px solid var(--vm-border);
 }
 
 .vm-body {
@@ -259,7 +306,7 @@ defineExpose({
 } */
 
 .vm-footer {
-  border-top: 1px solid #e9e9e9;
+  border-top: 1px solid var(--vm-border);
   padding: 13px 0 0 0;
   display: flex;
   justify-content: flex-end;
@@ -294,12 +341,12 @@ defineExpose({
 .vm-ok-btn {
   margin-left: 6px;
   border: 0;
-  background-color: #2a6ec3;
+  background-color: var(--vm-ok);
   color: white;
 }
 
 .vm-cancel-btn {
-  background-color: grey;
+  background-color: var(--vm-cancel);
   color: white;
 }
 

@@ -3,6 +3,7 @@
     <transition name="modal-fade">
       <div
         v-if="isOpen"
+        v-show="!isMinimized"
         class="vue-modality"
         :class="{ 'vm-centered': props.centered, 'vm-overlay': props.overlay }"
         @click.self="backdrop"
@@ -18,18 +19,27 @@
           :class="{ margintop: !props.centered }"
         >
           <header v-if="!props.hideHeader">
-            <button
-              type="button"
-              class="vm-close-btn"
-              aria-label="Close"
-              @click="hide"
-            ></button>
+            <div class="vm-header-actions">
+              <button
+                v-if="props.minimizable"
+                type="button"
+                class="vm-minimize-btn"
+                aria-label="Minimize"
+                @click="minimize"
+              ></button>
+              <button
+                type="button"
+                class="vm-close-btn"
+                aria-label="Close"
+                @click="hide"
+              ></button>
+            </div>
             <div
               :id="titleId"
               class="vm-header"
               :class="{ 'vm-header-border': hasHeaderContent }"
             >
-              <slot name="header" :hide="hide">
+              <slot name="header" :hide="hide" :minimize="minimize">
                 <span :class="props.titleClass">{{ props.title }}</span>
               </slot>
             </div>
@@ -84,12 +94,38 @@
         </div>
       </div>
     </transition>
+
+    <transition name="modal-fade">
+      <div
+        v-if="isOpen && isMinimized"
+        class="vm-minimized-box"
+        :style="{ bottom: minimizedBottom }"
+      >
+        <button
+          type="button"
+          class="vm-minimized-restore"
+          :aria-label="`Restore ${props.title || 'modal'}`"
+          @click="restore"
+        >
+          <span class="vm-minimized-title">{{ props.title || "Modal" }}</span>
+        </button>
+        <button
+          type="button"
+          class="vm-minimized-close"
+          aria-label="Close"
+          @click.stop="hide"
+        ></button>
+      </div>
+    </transition>
   </Teleport>
 </template>
 
 <script lang="ts">
+import { reactive } from "vue";
+
 let modalIdCounter = 0;
 const openModalStack: string[] = [];
+const minimizedModalStack = reactive<string[]>([]);
 let previousBodyOverflow: string | null = null;
 </script>
 
@@ -107,6 +143,8 @@ import {
 
 interface Props {
   modelValue?: boolean;
+  minimizable?: boolean;
+  minimized?: boolean;
   teleport?: boolean | string;
   width?: string;
   centered?: boolean;
@@ -133,6 +171,8 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   modelValue: undefined,
+  minimizable: false,
+  minimized: undefined,
   teleport: false,
   width: "400px",
   centered: false,
@@ -160,9 +200,12 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: "open"): void;
   (e: "hide"): void;
+  (e: "minimize"): void;
+  (e: "restore"): void;
   (e: "ok", event: MouseEvent): void;
   (e: "cancel", event: MouseEvent): void;
   (e: "update:modelValue", value: boolean): void;
+  (e: "update:minimized", value: boolean): void;
 }>();
 
 const slots = useSlots();
@@ -174,6 +217,7 @@ const titleId = `vm-title-${instanceNumber}`;
 
 const dialogRef = ref<HTMLElement | null>(null);
 const internalOpened = ref(false);
+const internalMinimized = ref(false);
 let previousActiveElement: HTMLElement | null = null;
 
 const isControlled = computed(() => {
@@ -184,9 +228,29 @@ const isControlled = computed(() => {
   );
 });
 
+const isMinimizedControlled = computed(() => {
+  const rawProps = instance?.vnode.props;
+  return rawProps != null && "minimized" in rawProps;
+});
+
 const isOpen = computed(() =>
   isControlled.value ? Boolean(props.modelValue) : internalOpened.value
 );
+
+const isMinimized = computed(
+  () =>
+    isOpen.value &&
+    (isMinimizedControlled.value
+      ? Boolean(props.minimized)
+      : internalMinimized.value)
+);
+
+const isExpanded = computed(() => isOpen.value && !isMinimized.value);
+
+const minimizedBottom = computed(() => {
+  const idx = minimizedModalStack.indexOf(modalId);
+  return `${16 + Math.max(0, idx) * 52}px`;
+});
 
 const teleportTarget = computed(() =>
   typeof props.teleport === "string" && props.teleport.length > 0
@@ -226,6 +290,19 @@ const popModalStack = () => {
   }
 };
 
+const pushMinimizedStack = () => {
+  if (!minimizedModalStack.includes(modalId)) {
+    minimizedModalStack.push(modalId);
+  }
+};
+
+const popMinimizedStack = () => {
+  const idx = minimizedModalStack.indexOf(modalId);
+  if (idx !== -1) {
+    minimizedModalStack.splice(idx, 1);
+  }
+};
+
 const getFocusableElements = (): HTMLElement[] => {
   if (!dialogRef.value) return [];
   const selector = [
@@ -242,7 +319,7 @@ const getFocusableElements = (): HTMLElement[] => {
   );
 };
 
-const onAfterOpen = async () => {
+const onAfterExpand = async () => {
   if (typeof document !== "undefined") {
     previousActiveElement =
       document.activeElement instanceof HTMLElement
@@ -251,12 +328,12 @@ const onAfterOpen = async () => {
   }
   pushModalStack();
   await nextTick();
-  if (isOpen.value && dialogRef.value) {
+  if (isExpanded.value && dialogRef.value) {
     dialogRef.value.focus({ preventScroll: true });
   }
 };
 
-const onAfterClose = () => {
+const onAfterCollapse = () => {
   popModalStack();
   if (previousActiveElement && typeof previousActiveElement.focus === "function") {
     previousActiveElement.focus({ preventScroll: true });
@@ -264,19 +341,47 @@ const onAfterClose = () => {
   previousActiveElement = null;
 };
 
+watch(isExpanded, (val, oldVal) => {
+  if (val === oldVal) return;
+  if (val) {
+    onAfterExpand();
+  } else {
+    onAfterCollapse();
+  }
+});
+
 watch(isOpen, (val, oldVal) => {
   if (val === oldVal) return;
   if (val) {
     emit("open");
-    onAfterOpen();
+    if (isMinimized.value) {
+      pushMinimizedStack();
+    }
   } else {
+    if (!isMinimizedControlled.value) {
+      internalMinimized.value = false;
+    }
+    emit("update:minimized", false);
+    popMinimizedStack();
     emit("hide");
-    onAfterClose();
+  }
+});
+
+watch(isMinimized, (val, oldVal) => {
+  if (val === oldVal) return;
+  if (val) {
+    pushMinimizedStack();
+    emit("minimize");
+  } else {
+    popMinimizedStack();
+    if (isOpen.value) {
+      emit("restore");
+    }
   }
 });
 
 const handleKeydown = (e: KeyboardEvent) => {
-  if (!isOpen.value || !isTopmostModal()) return;
+  if (!isExpanded.value || !isTopmostModal()) return;
 
   if (e.key === "Escape") {
     if (!props.noCloseOnEsc) hide();
@@ -309,19 +414,41 @@ const handleKeydown = (e: KeyboardEvent) => {
 
 onMounted(() => {
   window.addEventListener("keydown", handleKeydown);
-  if (isOpen.value) {
-    onAfterOpen();
+  if (isExpanded.value) {
+    onAfterExpand();
+  } else if (isMinimized.value) {
+    pushMinimizedStack();
   }
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", handleKeydown);
   popModalStack();
+  popMinimizedStack();
   previousActiveElement = null;
 });
 
+const restore = () => {
+  if (!isOpen.value || !isMinimized.value) return;
+  if (!isMinimizedControlled.value) {
+    internalMinimized.value = false;
+  }
+  emit("update:minimized", false);
+};
+
+const minimize = () => {
+  if (!props.minimizable || !isOpen.value || isMinimized.value) return;
+  if (!isMinimizedControlled.value) {
+    internalMinimized.value = true;
+  }
+  emit("update:minimized", true);
+};
+
 const open = () => {
-  if (isOpen.value) return;
+  if (isOpen.value) {
+    if (isMinimized.value) restore();
+    return;
+  }
   if (!isControlled.value) {
     internalOpened.value = true;
   }
@@ -330,6 +457,10 @@ const open = () => {
 
 const hide = () => {
   if (!isOpen.value) return;
+  if (!isMinimizedControlled.value) {
+    internalMinimized.value = false;
+  }
+  emit("update:minimized", false);
   if (!isControlled.value) {
     internalOpened.value = false;
   }
@@ -352,6 +483,8 @@ const cancel = (e: MouseEvent) => {
 defineExpose({
   open,
   hide,
+  minimize,
+  restore,
 });
 </script>
 
@@ -426,22 +559,42 @@ defineExpose({
   align-items: center;
 }
 
-.vm-close-btn {
+.vm-header-actions {
   position: absolute;
-  cursor: pointer;
   top: 16px;
   right: 16px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vm-minimize-btn,
+.vm-close-btn {
+  position: relative;
+  cursor: pointer;
   width: 16px;
   height: 16px;
-  z-index: 9999;
   opacity: 0.6;
   background: transparent;
   border: 0;
   padding: 0;
 }
 
+.vm-minimize-btn:hover,
 .vm-close-btn:hover {
   opacity: 1;
+}
+
+.vm-minimize-btn:before {
+  position: absolute;
+  content: "";
+  height: 2px;
+  width: 100%;
+  bottom: 3px;
+  left: 0;
+  background: var(--vm-text);
+  border-radius: 100%;
 }
 
 .vm-close-btn:before,
@@ -465,6 +618,88 @@ defineExpose({
   transform: rotate(-45deg);
 }
 
+.vm-minimized-box {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  min-width: 200px;
+  max-width: 300px;
+  background: var(--vm-bg);
+  color: var(--vm-text);
+  border: 1px solid var(--vm-border);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  font-family: "Open Sans", sans-serif;
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.vm-minimized-restore {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vm-minimized-restore:hover {
+  opacity: 0.8;
+}
+
+.vm-minimized-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vm-minimized-close {
+  position: relative;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin: 0 10px 0 4px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.vm-minimized-close:hover {
+  opacity: 1;
+}
+
+.vm-minimized-close:before,
+.vm-minimized-close:after {
+  position: absolute;
+  content: "";
+  height: 2px;
+  width: 100%;
+  top: 50%;
+  left: 0;
+  margin-top: -1px;
+  background: var(--vm-text);
+  border-radius: 100%;
+}
+
+.vm-minimized-close:before {
+  transform: rotate(45deg);
+}
+
+.vm-minimized-close:after {
+  transform: rotate(-45deg);
+}
+
 .vm-btn-loading {
   opacity: 0.6;
   cursor: default !important;
@@ -474,6 +709,7 @@ defineExpose({
   font-weight: bold;
   font-size: 16px;
   padding-bottom: 10px;
+  padding-right: 48px;
 }
 
 .vm-header-border {

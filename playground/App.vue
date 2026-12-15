@@ -51,6 +51,12 @@
         <button type="button" class="pg-btn" @click="noBackdropRef?.open()">
           Sem Backdrop / Sem Esc
         </button>
+        <button type="button" class="pg-btn" @click="minimizableRef?.open()">
+          Modal Minimizable 1 (open/restaurar)
+        </button>
+        <button type="button" class="pg-btn" @click="minimizable2Ref?.open()">
+          Modal Minimizable 2 (empilhar dock)
+        </button>
       </section>
 
       <section class="pg-log-box">
@@ -273,6 +279,50 @@
     >
       <p>Só fecha pelos botões internos ou pelo ícone X.</p>
     </VueModalityV3>
+
+    <!-- 9. Minimizable 1 -->
+    <VueModalityV3
+      ref="minimizableRef"
+      title="Rascunho de Mensagem"
+      minimizable
+      centered
+      @open="log('min1: open')"
+      @hide="log('min1: hide')"
+      @minimize="log('min1: minimize')"
+      @restore="log('min1: restore')"
+      @ok="handleOk('min1', minimizableRef)"
+      @cancel="handleCancel('min1', minimizableRef)"
+    >
+      <p>
+        Digite algo, clique no <strong>_</strong> e clique na caixinha do canto
+        inferior direito (ou no botão de abrir novamente):
+      </p>
+      <input
+        v-model="draftText"
+        type="text"
+        placeholder="Seu texto continua salvo ao minimizar..."
+        class="pg-input"
+      />
+    </VueModalityV3>
+
+    <!-- 10. Minimizable 2 -->
+    <VueModalityV3
+      ref="minimizable2Ref"
+      title="Segunda Janela Minimizada"
+      minimizable
+      width="360px"
+      @open="log('min2: open')"
+      @hide="log('min2: hide')"
+      @minimize="log('min2: minimize')"
+      @restore="log('min2: restore')"
+      @ok="handleOk('min2', minimizable2Ref)"
+      @cancel="handleCancel('min2', minimizable2Ref)"
+    >
+      <p>
+        Ao minimizar ambas, os boxes empilham sem se sobrepor no canto inferior
+        direito.
+      </p>
+    </VueModalityV3>
   </div>
 </template>
 
@@ -282,11 +332,14 @@ import { ref } from "vue";
 type ModalInstance = {
   open: () => void;
   hide: () => void;
+  minimize?: () => void;
+  restore?: () => void;
 } | null;
 
 const isDark = ref(false);
 const showVModel = ref(false);
 const isSaving = ref(false);
+const draftText = ref("");
 const logs = ref<string[]>([]);
 
 const basicRef = ref<ModalInstance>(null);
@@ -297,6 +350,8 @@ const successRef = ref<ModalInstance>(null);
 const loadingRef = ref<ModalInstance>(null);
 const slotsRef = ref<ModalInstance>(null);
 const noBackdropRef = ref<ModalInstance>(null);
+const minimizableRef = ref<ModalInstance>(null);
+const minimizable2Ref = ref<ModalInstance>(null);
 
 const log = (message: string) => {
   const time = new Date().toLocaleTimeString();

@@ -68,6 +68,8 @@ const openMyModal = () => { myRef.value.open() }
 | Prop                             | Type             | Default                | Description              |
 |--------------------------|---------------|--------------------|----------------------|
 | model-value / v-model | Boolean | undefined | Controls visibility reactively |
+| minimizable | Boolean | false | Shows minimize (`_`) button in header and docks at bottom-right |
+| minimized / v-model:minimized | Boolean | undefined | Controls minimized state reactively |
 | teleport | Boolean \| String | false | Teleports modal to `body` (`true`) or selector |
 | width         |               String |    400px                   |                                             |
 | centered   | Boolean           | false                    | Vertically  centered   |
@@ -96,13 +98,24 @@ const openMyModal = () => { myRef.value.open() }
 |----------|--------------|
 | open     |  When you open the modal       |
 | hide     |   When you hide the modal       |
+| minimize | When the modal is minimized |
+| restore  | When the modal is restored from minimized state |
 | ok        |    When the Ok button is pressed      |
 | cancel        |    When the Cancel button is pressed      |
 | update:modelValue | Emitted when visibility changes (`v-model`) |
+| update:minimized | Emitted when minimized state changes (`v-model:minimized`) |
+
+## Exposed Methods (via `ref`)
+| Method | Description |
+|--------|-------------|
+| `open()` | Opens the modal (or restores it if minimized) |
+| `hide()` | Closes the modal |
+| `minimize()` | Minimizes the modal (when `minimizable` is `true`) |
+| `restore()` | Restores the minimized modal |
 
 ## Slots
 | Slot | Scoped Props | Description |
 |------|--------------|-------------|
 | default | — | Modal body content |
-| header | `{ hide }` | Custom header content |
+| header | `{ hide, minimize }` | Custom header content |
 | footer | `{ ok, cancel, hide }` | Custom footer content |

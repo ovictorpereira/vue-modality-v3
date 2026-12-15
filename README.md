@@ -20,7 +20,7 @@ import 'vue-modality-v3/dist/style.css'
 // don't forget to load the css file
 
 createApp(App)
-.component('VueModalityV3', VueModalityV3)
+.use(VueModalityV3) // or .component('VueModalityV3', VueModalityV3)
 .mount('#app')
 ``` 
 
@@ -33,6 +33,8 @@ import 'vue-modality-v3/dist/style.css'
 ``` 
 
 ## Usage
+
+### Using `ref`
 ```html
 <button @click="openMyModal()">Open</button>
 
@@ -50,15 +52,26 @@ const openMyModal = () => { myRef.value.open() }
 </script>
 ```
 
+### Using `v-model`
+```html
+<button @click="showModal = true">Open</button>
+
+<vue-modality-v3 v-model="showModal" title="My Title" centered>
+  body content
+</vue-modality-v3>
+```
+
 
 
 ## Available props
 
 | Prop                             | Type             | Default                | Description              |
 |--------------------------|---------------|--------------------|----------------------|
+| model-value / v-model | Boolean | undefined | Controls visibility reactively |
+| teleport | Boolean \| String | false | Teleports modal to `body` (`true`) or selector |
 | width         |               String |    400px                   |                                             |
 | centered   | Boolean           | false                    | Vertically  centered   |
-| overlay    | Boolean           | false     |  |
+| overlay    | Boolean           | true     | Shows backdrop overlay |
 | text-center         |               Boolean |    false                   |                                             |
 | title     |         String           |     Modal                |                             |
 | title-class   | String           |                        |                                           |
@@ -85,3 +98,11 @@ const openMyModal = () => { myRef.value.open() }
 | hide     |   When you hide the modal       |
 | ok        |    When the Ok button is pressed      |
 | cancel        |    When the Cancel button is pressed      |
+| update:modelValue | Emitted when visibility changes (`v-model`) |
+
+## Slots
+| Slot | Scoped Props | Description |
+|------|--------------|-------------|
+| default | — | Modal body content |
+| header | `{ hide }` | Custom header content |
+| footer | `{ ok, cancel, hide }` | Custom footer content |

@@ -1,78 +1,113 @@
 <template>
-  <transition name="modal-fade">
-    <div
-      v-if="data.opened"
-      class="vue-modality"
-      :class="{ 'vm-centered': centered, 'vm-overlay': overlay }"
-      @click.self="backdrop"
-      @keyup.esc="esc"
-    >
+  <Teleport :to="teleportTarget" :disabled="!props.teleport">
+    <transition name="modal-fade">
       <div
-        class="vue-modality-dialog"
-        :style="`width: ${width}`"
-        :class="{ margintop: !centered }"
+        v-if="isOpen"
+        class="vue-modality"
+        :class="{ 'vm-centered': props.centered, 'vm-overlay': props.overlay }"
+        @click.self="backdrop"
       >
-        <header v-if="!props.hideHeader">
-          <span class="vm-close-btn" @click="hide"></span>
-          <div
-            class="vm-header"
-            :class="{ 'vm-header-border': title.length > 0 }"
-          >
-            <span :class="props.titleClass">{{ title }}</span>
-          </div>
-        </header>
-
-        <main
-          class="vm-body"
-          :class="{
-            'vm-text-center': props.error || props.success || props.textCenter,
-          }"
+        <div
+          ref="dialogRef"
+          class="vue-modality-dialog"
+          role="dialog"
+          aria-modal="true"
+          :aria-labelledby="ariaLabelledBy"
+          tabindex="-1"
+          :style="{ width: props.width }"
+          :class="{ margintop: !props.centered }"
         >
-          <div class="vm-icon vm-error-icon" v-if="props.error">
-            <div class="vm-inner-error-icon"></div>
-          </div>
+          <header v-if="!props.hideHeader">
+            <button
+              type="button"
+              class="vm-close-btn"
+              aria-label="Close"
+              @click="hide"
+            ></button>
+            <div
+              :id="titleId"
+              class="vm-header"
+              :class="{ 'vm-header-border': hasHeaderContent }"
+            >
+              <slot name="header" :hide="hide">
+                <span :class="props.titleClass">{{ props.title }}</span>
+              </slot>
+            </div>
+          </header>
 
-          <div class="vm-icon vm-success-icon" v-if="props.success">
-            <span class="vm-inner-success-icon">
-              <div class="vm-success-stem"></div>
-              <div class="vm-success-kick"></div>
-            </span>
-          </div>
-
-          <slot></slot>
-        </main>
-
-        <footer v-if="!props.hideFooter" class="vm-footer">
-          <button
-            v-if="!props.hideCancel"
-            class="vm-btn vm-cancel-btn"
-            :class="props.cancelClass"
-            @click.stop="cancel"
-            :disabled="props.cancelDisabled || props.okLoading"
+          <main
+            class="vm-body"
+            :class="{
+              'vm-text-center': props.error || props.success || props.textCenter,
+            }"
           >
-            {{ props.cancelTitle }}
-          </button>
+            <div class="vm-icon vm-error-icon" v-if="props.error">
+              <div class="vm-inner-error-icon"></div>
+            </div>
 
-          <button
-            v-if="!props.hideOk"
-            class="vm-btn vm-ok-btn"
-            :class="[props.okClass, data.btnLoading]"
-            @click.stop="ok"
-            :disabled="props.okDisabled"
-          >
-            <span v-if="!props.okLoading">{{ props.okTitle }}</span>
-            <div v-if="props.okLoading" class="vm-loader"></div>
-          </button>
-        </footer>
+            <div class="vm-icon vm-success-icon" v-if="props.success">
+              <div class="vm-inner-success-icon">
+                <div class="vm-success-stem"></div>
+                <div class="vm-success-kick"></div>
+              </div>
+            </div>
+
+            <slot></slot>
+          </main>
+
+          <footer v-if="!props.hideFooter" class="vm-footer">
+            <slot name="footer" :ok="ok" :cancel="cancel" :hide="hide">
+              <button
+                v-if="!props.hideCancel"
+                type="button"
+                class="vm-btn vm-cancel-btn"
+                :class="props.cancelClass"
+                @click.stop="cancel"
+                :disabled="props.cancelDisabled || props.okLoading"
+              >
+                {{ props.cancelTitle }}
+              </button>
+
+              <button
+                v-if="!props.hideOk"
+                type="button"
+                class="vm-btn vm-ok-btn"
+                :class="[props.okClass, { 'vm-btn-loading': props.okLoading }]"
+                @click.stop="ok"
+                :disabled="props.okDisabled"
+              >
+                <span v-if="!props.okLoading">{{ props.okTitle }}</span>
+                <div v-if="props.okLoading" class="vm-loader"></div>
+              </button>
+            </slot>
+          </footer>
+        </div>
       </div>
-    </div>
-  </transition>
+    </transition>
+  </Teleport>
 </template>
 
+<script lang="ts">
+let modalIdCounter = 0;
+const openModalStack: string[] = [];
+let previousBodyOverflow: string | null = null;
+</script>
+
 <script setup lang="ts">
-import { reactive, computed, onMounted, onBeforeUnmount } from "vue";
+import {
+  ref,
+  computed,
+  watch,
+  nextTick,
+  onMounted,
+  onBeforeUnmount,
+  getCurrentInstance,
+  useSlots,
+} from "vue";
 
 interface Props {
+  modelValue?: boolean;
+  teleport?: boolean | string;
   width?: string;
   centered?: boolean;
   overlay?: boolean;
@@ -97,6 +132,8 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  modelValue: undefined,
+  teleport: false,
   width: "400px",
   centered: false,
   overlay: true,
@@ -120,47 +157,195 @@ const props = withDefaults(defineProps<Props>(), {
   success: false,
 });
 
-const emit = defineEmits(["open", "hide", "ok", "cancel"]);
+const emit = defineEmits<{
+  (e: "open"): void;
+  (e: "hide"): void;
+  (e: "ok", event: MouseEvent): void;
+  (e: "cancel", event: MouseEvent): void;
+  (e: "update:modelValue", value: boolean): void;
+}>();
 
-const data = reactive({
-  opened: false,
-  btnLoading: computed(() => {
-    return props.okLoading ? "vm-btn-loading" : "";
-  }),
+const slots = useSlots();
+const instance = getCurrentInstance();
+
+const instanceNumber = ++modalIdCounter;
+const modalId = `vm-modal-${instanceNumber}`;
+const titleId = `vm-title-${instanceNumber}`;
+
+const dialogRef = ref<HTMLElement | null>(null);
+const internalOpened = ref(false);
+let previousActiveElement: HTMLElement | null = null;
+
+const isControlled = computed(() => {
+  const rawProps = instance?.vnode.props;
+  return (
+    rawProps != null &&
+    ("modelValue" in rawProps || "model-value" in rawProps)
+  );
 });
 
+const isOpen = computed(() =>
+  isControlled.value ? Boolean(props.modelValue) : internalOpened.value
+);
+
+const teleportTarget = computed(() =>
+  typeof props.teleport === "string" && props.teleport.length > 0
+    ? props.teleport
+    : "body"
+);
+
+const hasHeaderContent = computed(
+  () => Boolean(props.title) || Boolean(slots.header)
+);
+
+const ariaLabelledBy = computed(() =>
+  !props.hideHeader && hasHeaderContent.value ? titleId : undefined
+);
+
+const isTopmostModal = () =>
+  openModalStack[openModalStack.length - 1] === modalId;
+
+const pushModalStack = () => {
+  if (!openModalStack.includes(modalId)) {
+    if (openModalStack.length === 0 && typeof document !== "undefined") {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    openModalStack.push(modalId);
+  }
+};
+
+const popModalStack = () => {
+  const idx = openModalStack.indexOf(modalId);
+  if (idx !== -1) {
+    openModalStack.splice(idx, 1);
+    if (openModalStack.length === 0 && typeof document !== "undefined") {
+      document.body.style.overflow = previousBodyOverflow ?? "";
+      previousBodyOverflow = null;
+    }
+  }
+};
+
+const getFocusableElements = (): HTMLElement[] => {
+  if (!dialogRef.value) return [];
+  const selector = [
+    "a[href]",
+    "button:not([disabled])",
+    "input:not([disabled])",
+    "select:not([disabled])",
+    "textarea:not([disabled])",
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(",");
+
+  return Array.from(dialogRef.value.querySelectorAll<HTMLElement>(selector)).filter(
+    (el) => el.getClientRects().length > 0
+  );
+};
+
+const onAfterOpen = async () => {
+  if (typeof document !== "undefined") {
+    previousActiveElement =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+  }
+  pushModalStack();
+  await nextTick();
+  if (isOpen.value && dialogRef.value) {
+    dialogRef.value.focus({ preventScroll: true });
+  }
+};
+
+const onAfterClose = () => {
+  popModalStack();
+  if (previousActiveElement && typeof previousActiveElement.focus === "function") {
+    previousActiveElement.focus({ preventScroll: true });
+  }
+  previousActiveElement = null;
+};
+
+watch(isOpen, (val, oldVal) => {
+  if (val === oldVal) return;
+  if (val) {
+    emit("open");
+    onAfterOpen();
+  } else {
+    emit("hide");
+    onAfterClose();
+  }
+});
+
+const handleKeydown = (e: KeyboardEvent) => {
+  if (!isOpen.value || !isTopmostModal()) return;
+
+  if (e.key === "Escape") {
+    if (!props.noCloseOnEsc) hide();
+    return;
+  }
+
+  if (e.key === "Tab" && dialogRef.value) {
+    const focusable = getFocusableElements();
+    if (focusable.length === 0) {
+      e.preventDefault();
+      dialogRef.value.focus({ preventScroll: true });
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+
+    if (e.shiftKey) {
+      if (active === first || !dialogRef.value.contains(active)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !dialogRef.value.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+};
+
 onMounted(() => {
-  window.addEventListener("keyup", (e) => esc(e));
+  window.addEventListener("keydown", handleKeydown);
+  if (isOpen.value) {
+    onAfterOpen();
+  }
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener("keyup", (e) => esc(e));
+  window.removeEventListener("keydown", handleKeydown);
+  popModalStack();
+  previousActiveElement = null;
 });
 
 const open = () => {
-  emit("open");
-  data.opened = true;
+  if (isOpen.value) return;
+  if (!isControlled.value) {
+    internalOpened.value = true;
+  }
+  emit("update:modelValue", true);
 };
 
 const hide = () => {
-  emit("hide");
-  data.opened = false;
+  if (!isOpen.value) return;
+  if (!isControlled.value) {
+    internalOpened.value = false;
+  }
+  emit("update:modelValue", false);
 };
 
 const backdrop = () => {
   if (!props.noCloseOnBackdrop) hide();
 };
 
-const esc = (e: any) => {
-  if (!props.noCloseOnEsc && e.which === 27) hide();
-};
-
-const ok = (e: any) => {
+const ok = (e: MouseEvent) => {
   if (props.okLoading) return;
-  else emit("ok", e);
+  emit("ok", e);
 };
 
-const cancel = (e: any) => {
+const cancel = (e: MouseEvent) => {
   emit("cancel", e);
 };
 
@@ -197,7 +382,6 @@ defineExpose({
   font-family: "Open Sans", sans-serif;
   color: var(--vm-text);
   font-size: 14px;
-  overflow: hidden;
   line-height: 1.42857143;
   position: fixed;
   height: 100%;
@@ -230,17 +414,16 @@ defineExpose({
   flex-direction: column;
 }
 
+.vue-modality-dialog:focus {
+  outline: none;
+}
+
 .vm-overlay {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--vm-overlay);
 }
 
 .vm-centered {
   align-items: center;
-}
-
-.vm-start {
-  padding-top: 10px;
-  align-items: flex-start;
 }
 
 .vm-close-btn {
@@ -252,6 +435,9 @@ defineExpose({
   height: 16px;
   z-index: 9999;
   opacity: 0.6;
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 
 .vm-close-btn:hover {
@@ -267,7 +453,7 @@ defineExpose({
   top: 50%;
   left: 0;
   margin-top: -1px;
-  background: rgb(83, 83, 83);
+  background: var(--vm-text);
   border-radius: 100%;
 }
 
@@ -359,7 +545,7 @@ defineExpose({
 }
 
 .modal-fade-enter-from,
-.modal-fade-leave-active {
+.modal-fade-leave-to {
   opacity: 0;
 }
 

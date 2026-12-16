@@ -48,7 +48,8 @@
           <main
             class="vm-body"
             :class="{
-              'vm-text-center': props.error || props.success || props.textCenter,
+              'vm-text-center':
+                props.error || props.success || props.textCenter,
             }"
           >
             <div class="vm-icon vm-error-icon" v-if="props.error">
@@ -107,6 +108,21 @@
           :aria-label="`Restore ${props.title || 'modal'}`"
           @click="restore"
         >
+          <svg
+            class="vm-minimized-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="M2 8h20" />
+            <path d="M6 4v4" />
+            <path d="M10 4v4" />
+          </svg>
           <span class="vm-minimized-title">{{ props.title || "Modal" }}</span>
         </button>
         <button
@@ -223,8 +239,7 @@ let previousActiveElement: HTMLElement | null = null;
 const isControlled = computed(() => {
   const rawProps = instance?.vnode.props;
   return (
-    rawProps != null &&
-    ("modelValue" in rawProps || "model-value" in rawProps)
+    rawProps != null && ("modelValue" in rawProps || "model-value" in rawProps)
   );
 });
 
@@ -234,7 +249,7 @@ const isMinimizedControlled = computed(() => {
 });
 
 const isOpen = computed(() =>
-  isControlled.value ? Boolean(props.modelValue) : internalOpened.value
+  isControlled.value ? Boolean(props.modelValue) : internalOpened.value,
 );
 
 const isMinimized = computed(
@@ -242,7 +257,7 @@ const isMinimized = computed(
     isOpen.value &&
     (isMinimizedControlled.value
       ? Boolean(props.minimized)
-      : internalMinimized.value)
+      : internalMinimized.value),
 );
 
 const isExpanded = computed(() => isOpen.value && !isMinimized.value);
@@ -255,15 +270,15 @@ const minimizedBottom = computed(() => {
 const teleportTarget = computed(() =>
   typeof props.teleport === "string" && props.teleport.length > 0
     ? props.teleport
-    : "body"
+    : "body",
 );
 
 const hasHeaderContent = computed(
-  () => Boolean(props.title) || Boolean(slots.header)
+  () => Boolean(props.title) || Boolean(slots.header),
 );
 
 const ariaLabelledBy = computed(() =>
-  !props.hideHeader && hasHeaderContent.value ? titleId : undefined
+  !props.hideHeader && hasHeaderContent.value ? titleId : undefined,
 );
 
 const isTopmostModal = () =>
@@ -314,9 +329,9 @@ const getFocusableElements = (): HTMLElement[] => {
     '[tabindex]:not([tabindex="-1"])',
   ].join(",");
 
-  return Array.from(dialogRef.value.querySelectorAll<HTMLElement>(selector)).filter(
-    (el) => el.getClientRects().length > 0
-  );
+  return Array.from(
+    dialogRef.value.querySelectorAll<HTMLElement>(selector),
+  ).filter((el) => el.getClientRects().length > 0);
 };
 
 const onAfterExpand = async () => {
@@ -335,7 +350,10 @@ const onAfterExpand = async () => {
 
 const onAfterCollapse = () => {
   popModalStack();
-  if (previousActiveElement && typeof previousActiveElement.focus === "function") {
+  if (
+    previousActiveElement &&
+    typeof previousActiveElement.focus === "function"
+  ) {
     previousActiveElement.focus({ preventScroll: true });
   }
   previousActiveElement = null;
@@ -642,6 +660,7 @@ defineExpose({
   min-width: 0;
   display: flex;
   align-items: center;
+  gap: 8px;
   padding: 10px 12px;
   background: transparent;
   border: 0;
@@ -654,6 +673,13 @@ defineExpose({
 
 .vm-minimized-restore:hover {
   opacity: 0.8;
+}
+
+.vm-minimized-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  opacity: 0.75;
 }
 
 .vm-minimized-title {

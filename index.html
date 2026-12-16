@@ -1,139 +1,598 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <link href="prism.css" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css?family=Ubuntu&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-    <script src="https://unpkg.com/vue@3"></script>
-    <script src="https://unpkg.com/vue-modality-v3@1.0.4/dist/vue-modality-v3.min.js"></script>
-    <title>Vue Modality V3</title>
-</head>
-
-<body>
-    <div id="app">
-        <main class="container">
-            <h1>vue-modality-v3</h1>
-            <cite style="margin-bottom: 20px;">A really nice Vue.js modal component. (V3 - Compatible with Vue.js
-                3)</cite>
-
-            <h5>Check <a href="https://github.com/ovictorpereira/vue-modality-v3">GitHub</a> to see all the props and
-                events</h5>
-            <h2>Examples</h2>
-
-            <vue-modality-v3 ref="basic" title="Modal" hide-footer centered>
-                Hi, there! I'm a basic modal with no footer
-            </vue-modality-v3>
-
-            <vue-modality-v3 ref="buttons" @ok="$refs.buttons.hide()" @cancel="$refs.buttons.hide()" title="Modal"
-                centered>
-                Use the footer buttons to close the modal
-            </vue-modality-v3>
-
-            <vue-modality-v3 ref="error" error title="Error" centered @ok="$refs.error.hide()"
-                @cancel="$refs.error.hide()">
-                Oh! Something went wrong!
-            </vue-modality-v3>
-
-            <vue-modality-v3 ref="success" success title="Success" centered @ok="$refs.success.hide()"
-                @cancel="$refs.success.hide()">
-                That was a success ;)
-            </vue-modality-v3>
-
-            <vue-modality-v3 ref="loading" :ok-loading="loading" @ok="okHandle()" title="Loading" centered
-                @cancel="$refs.success.hide()">
-                Click on the OK button
-            </vue-modality-v3>
-
-            <vue-modality-v3 ref="close" no-close-on-backdrop no-close-on-esc hide-cancel title="Use the button"
-                centered @ok="$refs.close.hide()" @cancel="$refs.close.hide()">
-                Now you can't exit the modal by hiting ESC or clicking outside the box
-            </vue-modality-v3>
-
-            <div class="example">
-                <div class="example-btn">
-                    <h3>Basic modal</h3>
-                    <button class="btn-example" @click="modal('basic')">Click me</button>
-                </div>
-                <pre
-                    class="example-code"><code class="language-html">&lt;vue-modality-v3 ref="myRef" title="Modal" hide-footer centered&gt;&#013;  Hi, there! I'm a basic modal with no footer&#013;&lt;/vue-modality-v3&gt;</code></pre>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>vue-modality-v3 — Playground</title>
+    <link rel="stylesheet" href="lib/vue-modality-v3.css" />
+    <link rel="stylesheet" href="prism.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="lib/vue-modality-v3.umd.cjs"></script>
+  </head>
+  <body>
+    <div id="app" v-cloak>
+      <div class="pg-root" :class="{ dark: isDark }">
+        <div class="pg-container">
+          <header class="pg-header">
+            <div>
+              <div class="pg-title-row">
+                <h1>vue-modality-v3 Playground</h1>
+                <span class="pg-badge">v3.0.2</span>
+                <a
+                  class="pg-github-link"
+                  href="https://github.com/ovictorpereira/vue-modality-v3"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  GitHub ↗
+                </a>
+              </div>
+              <p>
+                Interactive demo for modal variants, accessibility, slots,
+                <code>v-model</code>, minimizable dock, and dark mode.
+              </p>
             </div>
+            <button
+              type="button"
+              class="pg-btn pg-btn-secondary"
+              @click="toggleDark()"
+            >
+              {{ isDark ? "☀️ Light Mode" : "🌙 Dark Mode" }}
+            </button>
+          </header>
 
-            <div class="example">
-                <div class="example-btn">
-                    <h3>Footer</h3>
-                    <button class="btn-example" @click="modal('buttons')">Click me</button>
-                </div>
-                <pre
-                    class="example-code"><code class="language-html">&lt;vue-modality-v3 ref="myRef" @ok="$refs.myRef.hide()" @cancel="$refs.myRef.hide()" title="Modal" centered&gt;&#013;  Use the footer buttons to close the modal&#013;&lt;/vue-modality-v3&gt;</code></pre>
+          <section class="pg-grid">
+            <button
+              type="button"
+              class="pg-btn"
+              @click="openModal('basic', $refs.basicRef)"
+            >
+              Default Modal (ref)
+            </button>
+            <button
+              type="button"
+              class="pg-btn"
+              @click="openVModel()"
+            >
+              Modal with v-model ({{ showVModel }})
+            </button>
+            <button
+              type="button"
+              class="pg-btn"
+              @click="openModal('centered', $refs.centeredRef)"
+            >
+              Centered Modal
+            </button>
+            <button
+              type="button"
+              class="pg-btn pg-btn-danger"
+              @click="openModal('error', $refs.errorRef)"
+            >
+              Error Modal
+            </button>
+            <button
+              type="button"
+              class="pg-btn pg-btn-success"
+              @click="openModal('success', $refs.successRef)"
+            >
+              Success Modal
+            </button>
+            <button
+              type="button"
+              class="pg-btn"
+              @click="openModal('loading', $refs.loadingRef)"
+            >
+              Async OK Loading
+            </button>
+            <button
+              type="button"
+              class="pg-btn"
+              @click="openModal('slots', $refs.slotsRef)"
+            >
+              Slots (#header / #footer) + Teleport
+            </button>
+            <button
+              type="button"
+              class="pg-btn"
+              @click="openModal('locked', $refs.noBackdropRef)"
+            >
+              No Backdrop / No Esc
+            </button>
+            <button
+              type="button"
+              class="pg-btn"
+              @click="openModal('min1', $refs.minimizableRef)"
+            >
+              Minimizable 1 (open/restore)
+            </button>
+            <button
+              type="button"
+              class="pg-btn"
+              @click="openModal('min2', $refs.minimizable2Ref)"
+            >
+              Minimizable 2 (stack dock)
+            </button>
+          </section>
+
+          <section class="pg-panel">
+            <div class="pg-panel-header">
+              <strong>Event Log</strong>
+              <button
+                type="button"
+                class="pg-clear-btn"
+                @click="logs = []"
+              >
+                Clear
+              </button>
             </div>
+            <ul v-if="logs.length" class="pg-log-list">
+              <li v-for="(item, idx) in logs" :key="idx">{{ item }}</li>
+            </ul>
+            <p v-else class="pg-log-empty">No events triggered yet.</p>
+          </section>
 
-            <div class="example">
-                <div class="example-btn">
-                    <h3>Error icon</h3>
-                    <button class="btn-example" @click="modal('error')">Click me</button>
-                </div>
-                <pre
-                    class="example-code"><code class="language-html">&lt;vue-modality-v3 ref="myRef" error title="Error" centered  @ok="$refs.myRef.hide()" @cancel="$refs.myRef.hide()"&gt;&#013;  Oh! Something went wrong!&#013;&lt;/vue-modality-v3&gt;</code></pre>
+          <section class="pg-panel">
+            <div class="pg-panel-header">
+              <strong>Code Example — {{ currentSnippet.label }}</strong>
+              <div class="pg-panel-actions">
+                <button
+                  type="button"
+                  class="pg-clear-btn"
+                  @click="copySnippet()"
+                >
+                  {{ copied ? "Copied!" : "Copy" }}
+                </button>
+              </div>
             </div>
+            <pre class="pg-snippet-pre language-html"><code class="language-html" v-html="highlightedSnippet"></code></pre>
+          </section>
 
-            <div class="example">
-                <div class="example-btn">
-                    <h3>Success icon</h3>
-                    <button class="btn-example" @click="modal('success')">Click me</button>
-                </div>
-                <pre
-                    class="example-code"><code class="language-html">&lt;vue-modality-v3 ref="myRef" success title="Success" centered  @ok="$refs.myRef.hide()" @cancel="$refs.myRef.hide()"&gt;&#013;  That was a success ;)&#013;&lt;/vue-modality-v3&gt;</code></pre>
-            </div>
+          <p class="pg-scroll-note">
+            Extra content below to test body scroll locking when a modal is open.
+          </p>
+          <div class="pg-spacer"></div>
+        </div>
 
-            <div class="example">
-                <div class="example-btn">
-                    <h3>Loading</h3>
-                    <button class="btn-example" @click="modal('loading')">Click me</button>
-                </div>
-                <pre
-                    class="example-code"><code class="language-html">&lt;vue-modality-v3 ref="myRef" :ok-loading="loading" @ok="okHandle()" title="Loading" centered @cancel="$refs.success.hide()"&gt;&#013;  Click on the OK button&#013;&lt;/vue-modality-v3&gt;</code></pre>
-            </div>
+        <!-- 1. Default (ref) -->
+        <vue-modality-v3
+          ref="basicRef"
+          title="Default Modal"
+          @open="log('basic: open')"
+          @hide="log('basic: hide')"
+          @ok="handleOk('basic', $refs.basicRef)"
+          @cancel="handleCancel('basic', $refs.basicRef)"
+        >
+          <p>
+            Default content controlled via <code>ref.open()</code> and
+            <code>ref.hide()</code>.
+          </p>
+          <input
+            type="text"
+            placeholder="Test focus and Tab inside here"
+            class="pg-input"
+          />
+        </vue-modality-v3>
 
-            <div class="example">
-                <div class="example-btn">
-                    <h3>No close on backdrop</h3>
-                    <button class="btn-example" @click="modal('close')">Click me</button>
-                </div>
-                <pre
-                    class="example-code"><code class="language-html">&lt;vue-modality-v3 ref="myRef" no-close-on-backdrop no-close-on-esc hide-cancel title="Use the button" centered  @ok="$refs.myRef.hide()" @cancel="$refs.myRef.hide()"&gt;&#013;  Now you can't exit the modal by hiting ESC or clicking outside the box&#013;&lt;/vue-modality-v3&gt;</code></pre>
-            </div>
+        <!-- 2. v-model -->
+        <vue-modality-v3
+          v-model="showVModel"
+          title="Modal via v-model"
+          centered
+          @open="log('v-model: open')"
+          @hide="log('v-model: hide')"
+          @ok="showVModel = false; log('v-model: ok')"
+          @cancel="showVModel = false; log('v-model: cancel')"
+        >
+          <p>
+            This modal is controlled reactively with
+            <code>v-model="showVModel"</code>.
+          </p>
+          <button
+            type="button"
+            class="pg-btn"
+            @click="$refs.nestedRef && $refs.nestedRef.open()"
+          >
+            Open stacked modal
+          </button>
+        </vue-modality-v3>
 
-        </main>
+        <!-- Nested / Stacked modal to test Esc/Tab/scroll lock -->
+        <vue-modality-v3
+          ref="nestedRef"
+          title="Stacked Modal"
+          width="320px"
+          centered
+          @open="log('nested: open')"
+          @hide="log('nested: hide')"
+          @ok="$refs.nestedRef.hide(); log('nested: ok')"
+          @cancel="$refs.nestedRef.hide(); log('nested: cancel')"
+        >
+          <p>Pressing Esc closes only this topmost modal.</p>
+        </vue-modality-v3>
+
+        <!-- 3. Centered -->
+        <vue-modality-v3
+          ref="centeredRef"
+          title="Centered Modal"
+          centered
+          text-center
+          @open="log('centered: open')"
+          @hide="log('centered: hide')"
+          @ok="$refs.centeredRef.hide(); log('centered: ok')"
+          @cancel="$refs.centeredRef.hide(); log('centered: cancel')"
+        >
+          <p>Vertically centered in the viewport with centered body text.</p>
+        </vue-modality-v3>
+
+        <!-- 4. Error -->
+        <vue-modality-v3
+          ref="errorRef"
+          title="Error"
+          error
+          centered
+          hide-cancel
+          ok-title="Got it"
+          @open="log('error: open')"
+          @hide="log('error: hide')"
+          @ok="$refs.errorRef.hide(); log('error: ok')"
+        >
+          <p>Something went wrong while processing your request.</p>
+        </vue-modality-v3>
+
+        <!-- 5. Success -->
+        <vue-modality-v3
+          ref="successRef"
+          title="Success"
+          success
+          centered
+          hide-cancel
+          ok-title="Close"
+          @open="log('success: open')"
+          @hide="log('success: hide')"
+          @ok="$refs.successRef.hide(); log('success: ok')"
+        >
+          <p>Operation completed successfully!</p>
+        </vue-modality-v3>
+
+        <!-- 6. Async Ok Loading -->
+        <vue-modality-v3
+          ref="loadingRef"
+          title="Async Confirmation"
+          centered
+          :ok-loading="isSaving"
+          ok-title="Save"
+          @open="log('loading: open')"
+          @hide="log('loading: hide')"
+          @ok="simulateSave()"
+          @cancel="$refs.loadingRef.hide(); log('loading: cancel')"
+        >
+          <p>
+            Click <strong>Save</strong> to simulate a 1.5s async operation.
+          </p>
+        </vue-modality-v3>
+
+        <!-- 7. Custom Slots + Teleport -->
+        <vue-modality-v3
+          ref="slotsRef"
+          teleport
+          centered
+          width="460px"
+          @open="log('slots: open')"
+          @hide="log('slots: hide')"
+          @ok="$refs.slotsRef.hide(); log('slots: ok')"
+          @cancel="$refs.slotsRef.hide(); log('slots: cancel')"
+        >
+          <template #header>
+            <span>✨ Custom Header via Slot</span>
+          </template>
+
+          <p>
+            This modal uses <code>teleport</code> to <code>body</code> and
+            custom scoped slots.
+          </p>
+
+          <template #footer="{ ok, cancel }">
+            <button
+              type="button"
+              class="pg-btn pg-btn-secondary"
+              @click="cancel($event)"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              class="pg-btn pg-btn-success"
+              @click="ok($event)"
+            >
+              Confirm
+            </button>
+          </template>
+        </vue-modality-v3>
+
+        <!-- 8. No close on backdrop/esc -->
+        <vue-modality-v3
+          ref="noBackdropRef"
+          title="Locked (no Esc/Backdrop)"
+          no-close-on-backdrop
+          no-close-on-esc
+          @open="log('locked: open')"
+          @hide="log('locked: hide')"
+          @ok="$refs.noBackdropRef.hide(); log('locked: ok')"
+          @cancel="$refs.noBackdropRef.hide(); log('locked: cancel')"
+        >
+          <p>Closes only via the footer buttons or the X button.</p>
+        </vue-modality-v3>
+
+        <!-- 9. Minimizable 1 -->
+        <vue-modality-v3
+          ref="minimizableRef"
+          title="Message Draft"
+          minimizable
+          centered
+          @open="log('min1: open')"
+          @hide="log('min1: hide')"
+          @minimize="log('min1: minimize')"
+          @restore="log('min1: restore')"
+          @ok="handleOk('min1', $refs.minimizableRef)"
+          @cancel="handleCancel('min1', $refs.minimizableRef)"
+        >
+          <p>
+            Type something, click <strong>_</strong>, then click the docked box
+            in the bottom-right corner (or the open button again):
+          </p>
+          <input
+            v-model="draftText"
+            type="text"
+            placeholder="Your text stays preserved when minimized..."
+            class="pg-input"
+          />
+        </vue-modality-v3>
+
+        <!-- 10. Minimizable 2 -->
+        <vue-modality-v3
+          ref="minimizable2Ref"
+          title="Second Minimized Window"
+          minimizable
+          width="360px"
+          @open="log('min2: open')"
+          @hide="log('min2: hide')"
+          @minimize="log('min2: minimize')"
+          @restore="log('min2: restore')"
+          @ok="handleOk('min2', $refs.minimizable2Ref)"
+          @cancel="handleCancel('min2', $refs.minimizable2Ref)"
+        >
+          <p>
+            When minimizing both modals, the docked boxes stack cleanly without
+            overlapping in the bottom-right corner.
+          </p>
+        </vue-modality-v3>
+      </div>
     </div>
 
     <script>
-        Vue.createApp({
-            data() {
-                return {
-                    message: 'Hello Vue!',
-                    loading: false
-                }
-            },
-            methods: {
-                modal(name) {
-                    this.$refs[name].open();
-                },
-                okHandle() {
-                    this.loading = true;
-                    setTimeout(() => {
-                        this.loading = false;
-                        this.$refs.loading.hide();
-                    }, 6000);
-                }
-            }
-        }).use(VueModalityV3).mount('#app')
+      window.Prism = window.Prism || {};
+      window.Prism.manual = true;
     </script>
-
     <script src="prism.js"></script>
-</body>
+    <script>
+      const SNIPPETS = {
+        basic: {
+          label: "Default Modal (ref)",
+          code: `<VueModalityV3
+  ref="basicRef"
+  title="Default Modal"
+  @ok="basicRef?.hide()"
+  @cancel="basicRef?.hide()"
+>
+  <p>Default content controlled via ref.open() and ref.hide().</p>
+</VueModalityV3>`,
+        },
+        "v-model": {
+          label: "Modal with v-model",
+          code: `<VueModalityV3
+  v-model="showVModel"
+  title="Modal via v-model"
+  centered
+  @ok="showVModel = false"
+  @cancel="showVModel = false"
+>
+  <p>Controlled reactively with v-model.</p>
+</VueModalityV3>`,
+        },
+        centered: {
+          label: "Centered Modal",
+          code: `<VueModalityV3
+  ref="centeredRef"
+  title="Centered Modal"
+  centered
+  text-center
+  @ok="centeredRef?.hide()"
+  @cancel="centeredRef?.hide()"
+>
+  <p>Vertically centered in the viewport with centered body text.</p>
+</VueModalityV3>`,
+        },
+        error: {
+          label: "Error Modal",
+          code: `<VueModalityV3
+  ref="errorRef"
+  title="Error"
+  error
+  centered
+  hide-cancel
+  ok-title="Got it"
+  @ok="errorRef?.hide()"
+>
+  <p>Something went wrong while processing your request.</p>
+</VueModalityV3>`,
+        },
+        success: {
+          label: "Success Modal",
+          code: `<VueModalityV3
+  ref="successRef"
+  title="Success"
+  success
+  centered
+  hide-cancel
+  ok-title="Close"
+  @ok="successRef?.hide()"
+>
+  <p>Operation completed successfully!</p>
+</VueModalityV3>`,
+        },
+        loading: {
+          label: "Async OK Loading",
+          code: `<VueModalityV3
+  ref="loadingRef"
+  title="Async Confirmation"
+  centered
+  :ok-loading="isSaving"
+  ok-title="Save"
+  @ok="simulateSave"
+  @cancel="loadingRef?.hide()"
+>
+  <p>Click Save to simulate an async operation.</p>
+</VueModalityV3>`,
+        },
+        slots: {
+          label: "Slots (#header / #footer) + Teleport",
+          code: `<VueModalityV3 ref="slotsRef" teleport centered width="460px">
+  <template #header>
+    <span>✨ Custom Header via Slot</span>
+  </template>
 
+  <p>Teleports to body with custom header and footer slots.</p>
+
+  <template #footer="{ ok, cancel }">
+    <button @click="cancel($event)">Back</button>
+    <button @click="ok($event)">Confirm</button>
+  </template>
+</VueModalityV3>`,
+        },
+        locked: {
+          label: "No Backdrop / No Esc",
+          code: `<VueModalityV3
+  ref="noBackdropRef"
+  title="Locked (no Esc/Backdrop)"
+  no-close-on-backdrop
+  no-close-on-esc
+  @ok="noBackdropRef?.hide()"
+  @cancel="noBackdropRef?.hide()"
+>
+  <p>Closes only via the footer buttons or the X button.</p>
+</VueModalityV3>`,
+        },
+        min1: {
+          label: "Minimizable 1 (open/restore)",
+          code: `<VueModalityV3
+  ref="minimizableRef"
+  title="Message Draft"
+  minimizable
+  centered
+  @minimize="onMinimize"
+  @restore="onRestore"
+>
+  <input v-model="draftText" placeholder="State stays preserved..." />
+</VueModalityV3>`,
+        },
+        min2: {
+          label: "Minimizable 2 (stack dock)",
+          code: `<VueModalityV3
+  ref="minimizable2Ref"
+  title="Second Minimized Window"
+  minimizable
+  width="360px"
+>
+  <p>Minimized modals stack cleanly in the bottom-right corner.</p>
+</VueModalityV3>`,
+        },
+      };
+
+      const { createApp } = Vue;
+
+      createApp({
+        data() {
+          return {
+            isDark: false,
+            showVModel: false,
+            isSaving: false,
+            draftText: "",
+            logs: [],
+            activeKey: "basic",
+            copied: false,
+          };
+        },
+        computed: {
+          currentSnippet() {
+            return SNIPPETS[this.activeKey] || SNIPPETS.basic;
+          },
+          highlightedSnippet() {
+            const code = this.currentSnippet.code;
+            if (window.Prism && window.Prism.languages && window.Prism.languages.markup) {
+              return window.Prism.highlight(code, window.Prism.languages.markup, "html");
+            }
+            return code
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;");
+          },
+        },
+        methods: {
+          toggleDark() {
+            this.isDark = !this.isDark;
+            document.documentElement.classList.toggle("dark", this.isDark);
+          },
+          log(message) {
+            const time = new Date().toLocaleTimeString();
+            this.logs.unshift(`[${time}] ${message}`);
+          },
+          openModal(key, modal) {
+            this.activeKey = key;
+            if (modal && typeof modal.open === "function") {
+              modal.open();
+            }
+          },
+          openVModel() {
+            this.activeKey = "v-model";
+            this.showVModel = true;
+          },
+          handleOk(name, modal) {
+            this.log(`${name}: ok`);
+            if (modal && typeof modal.hide === "function") {
+              modal.hide();
+            }
+          },
+          handleCancel(name, modal) {
+            this.log(`${name}: cancel`);
+            if (modal && typeof modal.hide === "function") {
+              modal.hide();
+            }
+          },
+          simulateSave() {
+            this.isSaving = true;
+            this.log("loading: ok (saving...)");
+            setTimeout(() => {
+              this.isSaving = false;
+              if (this.$refs.loadingRef) {
+                this.$refs.loadingRef.hide();
+              }
+              this.log("loading: saved & hidden");
+            }, 1500);
+          },
+          copySnippet() {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(this.currentSnippet.code);
+              this.copied = true;
+              setTimeout(() => {
+                this.copied = false;
+              }, 1500);
+            }
+          },
+        },
+      })
+        .use(VueModalityV3)
+        .mount("#app");
+    </script>
+  </body>
 </html>
